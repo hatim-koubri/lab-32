@@ -57,7 +57,7 @@ pipeline {
         stage('SonarQube - car') {
             steps {
                 withSonarQubeEnv('SonarQube-Car') {
-                    bat 'mvn -B -f car/pom.xml sonar:sonar -Dsonar.projectKey=car -Dsonar.projectName=car'
+                    bat 'mvn -B -f car/pom.xml org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=car -Dsonar.projectName=car'
                 }
                 timeout(time: 10, unit: 'MINUTES') {
                     waitForQualityGate abortPipeline: true
@@ -68,7 +68,7 @@ pipeline {
         stage('SonarQube - client') {
             steps {
                 withSonarQubeEnv('SonarQube-Client') {
-                    bat 'mvn -B -f client/pom.xml sonar:sonar -Dsonar.projectKey=client -Dsonar.projectName=client'
+                    bat 'mvn -B -f client/pom.xml org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=client -Dsonar.projectName=client'
                 }
                 timeout(time: 10, unit: 'MINUTES') {
                     waitForQualityGate abortPipeline: true
