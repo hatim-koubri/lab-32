@@ -1,0 +1,75 @@
+pipeline {
+    agent any
+
+    tools {
+        jdk 'jdk21'
+        maven 'maven'
+    }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+    }
+
+    environment {
+        COMPOSE_FILE = 'deploy/docker-compose.yml'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build and test all services') {
+            steps {
+                bat 'mvn -B -f car/pom.xml clean verify'
+                bat 'mvn -B -f client/pom.xml clean verify'
+                bat 'mvn -B -f gateway/pom.xml clean verify'
+                bat 'mvn -B -f server_eureka/pom.xml clean verify'
+            }
+        }
+
+        stage('SonarQube - car') {
+            steps {
+                withSonarQubeEnv('SonarQube-Car') {
+                    bat 'mvn -B -f car/pom.xml sonar:sonar -Dsonar.projectKey=car -Dsonar.projectName=car'
+                }
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('SonarQube - client') {
+            steps {
+                withSonarQubeEnv('SonarQube-Client') {
+                    bat 'mvn -B -f client/pom.xml sonar:sonar -Dsonar.projectKey=client -Dsonar.projectName=client'
+                }
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('Build and deploy with Docker Compose') {
+            steps {
+                bat 'docker compose -f %COMPOSE_FILE% up -d --build'
+                bat 'docker compose -f %COMPOSE_FILE% ps'
+            }
+        }
+    }
+
+    post {
+        always {
+            script {
+                bat(returnStatus: true, script: 'docker compose -f %COMPOSE_FILE% ps')
+            }
+        }
+        success {
+            echo 'Les quatre services sont construits et le déploiement Compose a été demandé.'
+        }
+    }
+}
