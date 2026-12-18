@@ -59,11 +59,19 @@ Pour que Jenkins attende et affiche le Quality Gate, ajouter dans SonarQube le w
 
 ## 3. Lancer un build local
 
-Les fichiers Compose de déploiement supposent que Jenkins ou l’utilisateur lance les builds Maven avant la création des images :
+Le pipeline démarre MySQL et Consul, attend leur état healthy, puis lance les tests Maven. Pour exécuter ces builds manuellement dans PowerShell, démarrer d’abord les dépendances et renseigner les variables attendues par `car` et `client` :
 
 ```powershell
+docker compose -f deploy/docker-compose.yml up -d --wait mysql consul
+$env:SPRING_DATASOURCE_USERNAME = 'root'
+$env:SPRING_DATASOURCE_PASSWORD = 'lab32_local_password'
+$env:SPRING_CLOUD_CONSUL_HOST = 'localhost'
+$env:SPRING_CLOUD_CONSUL_PORT = '8500'
+$env:SPRING_DATASOURCE_URL = 'jdbc:mysql://127.0.0.1:3307/carservicedb?createDatabaseIfNotExist=true'
 mvn -B -f car/pom.xml clean verify
+$env:SPRING_DATASOURCE_URL = 'jdbc:mysql://127.0.0.1:3307/clientservicedb?createDatabaseIfNotExist=true'
 mvn -B -f client/pom.xml clean verify
+Remove-Item Env:SPRING_DATASOURCE_URL, Env:SPRING_DATASOURCE_USERNAME, Env:SPRING_DATASOURCE_PASSWORD, Env:SPRING_CLOUD_CONSUL_HOST, Env:SPRING_CLOUD_CONSUL_PORT
 mvn -B -f gateway/pom.xml clean verify
 mvn -B -f server_eureka/pom.xml clean verify
 docker compose -f deploy/docker-compose.yml up -d --build

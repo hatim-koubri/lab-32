@@ -23,10 +23,32 @@ pipeline {
             }
         }
 
+        stage('Start test dependencies') {
+            steps {
+                bat 'docker compose -f %COMPOSE_FILE% up -d --wait mysql consul'
+            }
+        }
+
         stage('Build and test all services') {
             steps {
-                bat 'mvn -B -f car/pom.xml clean verify'
-                bat 'mvn -B -f client/pom.xml clean verify'
+                withEnv([
+                    'SPRING_DATASOURCE_URL=jdbc:mysql://127.0.0.1:3307/carservicedb?createDatabaseIfNotExist=true',
+                    'SPRING_DATASOURCE_USERNAME=root',
+                    'SPRING_DATASOURCE_PASSWORD=lab32_local_password',
+                    'SPRING_CLOUD_CONSUL_HOST=localhost',
+                    'SPRING_CLOUD_CONSUL_PORT=8500'
+                ]) {
+                    bat 'mvn -B -f car/pom.xml clean verify'
+                }
+                withEnv([
+                    'SPRING_DATASOURCE_URL=jdbc:mysql://127.0.0.1:3307/clientservicedb?createDatabaseIfNotExist=true',
+                    'SPRING_DATASOURCE_USERNAME=root',
+                    'SPRING_DATASOURCE_PASSWORD=lab32_local_password',
+                    'SPRING_CLOUD_CONSUL_HOST=localhost',
+                    'SPRING_CLOUD_CONSUL_PORT=8500'
+                ]) {
+                    bat 'mvn -B -f client/pom.xml clean verify'
+                }
                 bat 'mvn -B -f gateway/pom.xml clean verify'
                 bat 'mvn -B -f server_eureka/pom.xml clean verify'
             }
