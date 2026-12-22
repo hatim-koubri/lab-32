@@ -54,24 +54,33 @@ pipeline {
             }
         }
 
-        stage('SonarQube - car') {
-            steps {
-                withSonarQubeEnv('SonarQube-Car') {
-                    bat 'mvn -B -f car/pom.xml org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=car -Dsonar.projectName=car'
+        stage('SonarQube analyses') {
+            parallel {
+                stage('SonarQube - car') {
+                    steps {
+                        ws("${env.WORKSPACE}@sonar-car") {
+                            checkout scm
+                            withSonarQubeEnv('SonarQube-Car') {
+                                bat 'mvn -B -f car/pom.xml org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=car -Dsonar.projectName=car'
+                            }
+                            timeout(time: 10, unit: 'MINUTES') {
+                                waitForQualityGate abortPipeline: true
+                            }
+                        }
+                    }
                 }
-                timeout(time: 10, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
-                }
-            }
-        }
-
-        stage('SonarQube - client') {
-            steps {
-                withSonarQubeEnv('SonarQube-Client') {
-                    bat 'mvn -B -f client/pom.xml org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=client -Dsonar.projectName=client'
-                }
-                timeout(time: 10, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
+                stage('SonarQube - client') {
+                    steps {
+                        ws("${env.WORKSPACE}@sonar-client") {
+                            checkout scm
+                            withSonarQubeEnv('SonarQube-Client') {
+                                bat 'mvn -B -f client/pom.xml org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=client -Dsonar.projectName=client'
+                            }
+                            timeout(time: 10, unit: 'MINUTES') {
+                                waitForQualityGate abortPipeline: true
+                            }
+                        }
+                    }
                 }
             }
         }
