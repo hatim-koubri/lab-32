@@ -18,7 +18,7 @@ public class ClientService {
     }
 
     public Client findById(Long id) throws Exception {
-        return clientRepository.findById(id).orElseThrow(() -> new Exception("Invalid Client ID 111"));
+        return clientRepository.findById(id).orElseThrow(() -> new Exception("Invalid Client ID 11111"));
     }
 
     public void addClient(Client client) {
